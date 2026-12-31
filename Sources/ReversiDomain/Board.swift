@@ -144,9 +144,14 @@ public struct Board: Sendable, Equatable {
         if ((y == 0 || y == n - 1) && (x == 2 || x == n - 3))
             || ((x == 0 || x == n - 1) && (y == 2 || y == n - 3))
             || ((y == 2 || y == n - 3) && (x == 2 || x == n - 3)) { return 2 }
-        if ((y == 0 || y == n - 1) && (3...n - 4).contains(x))
-            || ((x == 0 || x == n - 1) && (3...n - 4).contains(y)) { return 3 }
+        if ((y == 0 || y == n - 1) && x >= 3 && x <= n - 4)
+            || ((x == 0 || x == n - 1) && y >= 3 && y <= n - 4) { return 3 }
         return nil
+    }
+
+    func rawCell(at index: Int) -> UInt8 {
+        guard index >= 0, index < cells.count else { return 0 }
+        return UInt8(cells[index]?.rawValue ?? 0)
     }
 
     private func index(_ point: Point) -> Int? {
