@@ -174,7 +174,7 @@ private struct JSONReader {
         var scalars = String.UnicodeScalarView()
         var raw: [UInt8] = []
         func flush(_ raw: inout [UInt8], into scalars: inout String.UnicodeScalarView) -> Bool {
-            guard let text = String(bytes: raw, encoding: .utf8) else { return false }
+            guard let text = String(validating: raw, as: UTF8.self) else { return false }
             scalars.append(contentsOf: text.unicodeScalars); raw.removeAll(keepingCapacity: true); return true
         }
         while index < bytes.count {

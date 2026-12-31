@@ -1,10 +1,13 @@
-import ReversiAdapter
+@testable import ReversiAdapter
 import ReversiDomain
 import Testing
 
 private struct ControllerPicker: Picker { func pick(_ count: Int) -> Int { 0 } }
 
 @Test func controllerHandlesUnknownLostAndAtoiInputs() throws {
+    #expect(atoi("99999999999999999999x") == 0)
+    #expect(atoi("9223372036854775808") == Int.max)
+    #expect(atoi("-9223372036854775809") == Int.min)
     let game = Game(picker: ControllerPicker())
     let unknown = execute(form: [:], game: game, lost: false)
     #expect(unknown.status == .ok)

@@ -26,3 +26,31 @@ private struct FirstGamePicker: Picker {
         }
     }
 }
+
+@Test(arguments: [false, true])
+func finalLastMoveDependsOnEndAnimation(_ endAnim: Bool) throws {
+    let game = Game(picker: FirstGamePicker())
+    try game.start(Setting(mode: .twoPlayers, endAnim: endAnim, size: 6))
+    var lastMove: Point?
+    for _ in 0..<100 {
+        if game.ended { break }
+        var changed = false
+        for y in 0..<6 where !changed {
+            for x in 0..<6 {
+                let prior = game.moves.count
+                game.play(y: y, x: x)
+                if game.moves.count > prior {
+                    changed = true
+                    lastMove = Point(y: y, x: x)
+                    break
+                }
+                _ = game.takeEvents()
+            }
+        }
+        if !changed { break }
+        _ = game.takeEvents()
+    }
+    #expect(game.ended)
+    let events = game.takeEvents()
+    #expect(events.contains(.lastMove(endAnim ? nil : lastMove)))
+}

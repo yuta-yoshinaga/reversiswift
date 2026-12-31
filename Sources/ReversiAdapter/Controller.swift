@@ -57,7 +57,7 @@ public func execute(form: [String: String], game: Game, lost: Bool) -> Reply {
     }
 }
 
-private func atoi(_ value: String?) -> Int {
+func atoi(_ value: String?) -> Int {
     guard let value else { return 0 }
     let bytes = Array(value.utf8)
     guard !bytes.isEmpty else { return 0 }
@@ -68,9 +68,9 @@ private func atoi(_ value: String?) -> Int {
         index = 1
     }
     guard index < bytes.count else { return 0 }
+    guard bytes[index...].allSatisfy({ (48...57).contains($0) }) else { return 0 }
     var result = 0
     for byte in bytes[index...] {
-        guard (48...57).contains(byte) else { return 0 }
         let digit = Int(byte - 48)
         if result > (Int.max - digit) / 10 { return negative ? Int.min : Int.max }
         result = result * 10 + digit

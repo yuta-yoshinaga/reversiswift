@@ -53,9 +53,6 @@ public final class Game {
         return game
     }
 
-    /// Reports whether a move was taken back.
-    public var wasUndone: Bool { undone }
-
     /// Returns and clears pending page events.
     public func takeEvents() -> [Event] { defer { events.removeAll() }; return events }
 
@@ -241,7 +238,9 @@ public final class Game {
         events.append(.curColMsg(name))
         events.append(.curStsMsg("プレイヤー1 = \(board.stoneCount(.black)) プレイヤー2 = \(board.stoneCount(.white))"))
     }
-    private func showLastMove() { events.append(.lastMove(ended ? nil : moves.last?.point)) }
+    private func showLastMove() {
+        events.append(.lastMove(ended && setting.endAnim ? nil : moves.last?.point))
+    }
     private func showMoves() {
         let names = moves.map { move in
             let scalar = UnicodeScalar(97 + move.point.x) ?? UnicodeScalar(97)
