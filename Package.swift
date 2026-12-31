@@ -1,0 +1,46 @@
+// swift-tools-version: 6.2
+import PackageDescription
+
+let package = Package(
+    name: "reversiswift",
+    platforms: [.macOS(.v15)],
+    products: [
+        .library(name: "ReversiDomain", targets: ["ReversiDomain"]),
+        .library(name: "ReversiUseCase", targets: ["ReversiUseCase"]),
+        .library(name: "ReversiAdapter", targets: ["ReversiAdapter"]),
+        .library(name: "ReversiWeb", targets: ["ReversiWeb"]),
+        .executable(name: "Server", targets: ["Server"]),
+    ],
+    dependencies: [
+        .package(url: "https://github.com/hummingbird-project/hummingbird.git", from: "2.30.0"),
+        .package(url: "https://github.com/apple/swift-crypto.git", from: "5.4.0"),
+        .package(url: "https://github.com/apple/swift-nio.git", from: "2.106.1"),
+    ],
+    targets: [
+        .target(name: "ReversiDomain"),
+        .target(name: "ReversiUseCase", dependencies: ["ReversiDomain"]),
+        .target(name: "ReversiAdapter", dependencies: ["ReversiUseCase", "ReversiDomain"]),
+        .target(name: "ReversiWeb", dependencies: [
+            "ReversiAdapter", "ReversiDomain",
+            .product(name: "Hummingbird", package: "hummingbird"),
+            .product(name: "Crypto", package: "swift-crypto"),
+            .product(name: "NIOPosix", package: "swift-nio"),
+        ]),
+        .executableTarget(name: "Server", dependencies: [
+            "ReversiWeb", .product(name: "Hummingbird", package: "hummingbird"),
+        ]),
+        .testTarget(name: "ReversiDomainTests", dependencies: ["ReversiDomain"]),
+        .testTarget(name: "ReversiUseCaseTests", dependencies: ["ReversiUseCase", "ReversiDomain"]),
+        .testTarget(name: "ReversiAdapterTests", dependencies: ["ReversiAdapter", "ReversiUseCase", "ReversiDomain"]),
+        .testTarget(name: "ReversiWebTests", dependencies: [
+            "ReversiWeb", .product(name: "HummingbirdTesting", package: "hummingbird"),
+        ]),
+        .testTarget(name: "GoldenTests", dependencies: [
+            "ReversiWeb", "ReversiDomain",
+            .product(name: "Hummingbird", package: "hummingbird"),
+            .product(name: "HummingbirdTesting", package: "hummingbird"),
+            .product(name: "Crypto", package: "swift-crypto"),
+        ]),
+    ],
+    swiftLanguageModes: [.v6]
+)
