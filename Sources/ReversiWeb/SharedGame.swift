@@ -10,6 +10,8 @@ final class AsyncLock: Sendable {
 
     private let state = Mutex(State())
 
+    var waiting: Int { state.withLock { $0.waiters.count } }
+
     func lock() async {
         await withCheckedContinuation { continuation in
             let acquired = state.withLock { state -> Bool in

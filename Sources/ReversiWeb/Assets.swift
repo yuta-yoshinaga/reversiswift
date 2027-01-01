@@ -15,10 +15,12 @@ struct Assets: Sendable {
     init(root: URL) throws {
         var loaded: [String: Asset] = [:]
         let manager = FileManager.default
-        guard let enumerator = manager.enumerator(
-            at: root,
-            includingPropertiesForKeys: [.isRegularFileKey]
-        ) else {
+        guard
+            let enumerator = manager.enumerator(
+                at: root,
+                includingPropertiesForKeys: [.isRegularFileKey]
+            )
+        else {
             throw CocoaError(.fileReadUnknown)
         }
         for case let url as URL in enumerator {
@@ -28,13 +30,15 @@ struct Assets: Sendable {
             let relative = url.path.replacingOccurrences(of: root.path + "/", with: "")
             let key = "/" + relative.replacingOccurrences(of: "\\", with: "/")
             let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-            loaded[key] = Asset(body: ByteBuffer(data: data), etag: "\"\(digest)\"",
-                                contentType: Self.contentType(for: url.pathExtension))
+            loaded[key] = Asset(
+                body: ByteBuffer(data: data), etag: "\"\(digest)\"",
+                contentType: Self.contentType(for: url.pathExtension))
         }
         entries = loaded
     }
 
-    func response(method: HTTPRequest.Method, path: String, ifNoneMatch: [String] = []) -> Response {
+    func response(method: HTTPRequest.Method, path: String, ifNoneMatch: [String] = []) -> Response
+    {
         guard method == .get || method == .head else {
             return Response(status: .notFound, headers: [.cacheControl: "no-cache"])
         }

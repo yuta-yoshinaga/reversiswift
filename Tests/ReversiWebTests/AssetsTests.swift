@@ -1,6 +1,7 @@
 import Foundation
-@testable import ReversiWeb
 import Testing
+
+@testable import ReversiWeb
 
 @Test func assetsServeExactPathsWithEtagAndHead() throws {
     let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)

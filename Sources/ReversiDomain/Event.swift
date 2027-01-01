@@ -6,7 +6,10 @@ public struct Point: Sendable, Equatable, Hashable {
     public let x: Int
 
     /// Creates a board coordinate.
-    public init(y: Int, x: Int) { self.y = y; self.x = x }
+    public init(y: Int, x: Int) {
+        self.y = y
+        self.x = x
+    }
 }
 
 /// Legal move marker, including ties for the largest capture count.

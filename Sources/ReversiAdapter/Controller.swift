@@ -19,7 +19,10 @@ public struct Reply: Sendable, Equatable {
     public let body: String
 
     /// Creates a response.
-    public init(status: Status, body: String) { self.status = status; self.body = body }
+    public init(status: Status, body: String) {
+        self.status = status
+        self.body = body
+    }
 }
 
 /// Executes a form command against a game without an HTTP framework.
@@ -42,8 +45,11 @@ public func execute(form: [String: String], game: Game, lost: Bool) -> Reply {
         }
         do {
             let body: String
-            if command == "resume" { body = try interactor.resume(setting) }
-            else { body = try interactor.setSetting(setting) }
+            if command == "resume" {
+                body = try interactor.resume(setting)
+            } else {
+                body = try interactor.setSetting(setting)
+            }
             return Reply(status: .ok, body: body)
         } catch {
             return Reply(status: .badRequest, body: interactor.unknown())

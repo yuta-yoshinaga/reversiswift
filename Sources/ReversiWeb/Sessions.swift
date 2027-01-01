@@ -10,7 +10,11 @@ final class Sessions: Sendable {
 
     private let entries = Mutex<[String: Entry]>([:])
     private let ttl = Duration.seconds(86_400)
-    private let limit = 10_000
+    let limit: Int
+
+    init(limit: Int = 10_000) {
+        self.limit = max(1, limit)
+    }
 
     var count: Int { entries.withLock { $0.count } }
 
@@ -34,9 +38,12 @@ final class Sessions: Sendable {
 
     func store(_ id: String, game: SharedGame, now: ContinuousClock.Instant) {
         entries.withLock { values in
-            values = values.filter { now - $0.value.lastUsed < ttl }
+            if values[id] == nil {
+                values = values.filter { now - $0.value.lastUsed < ttl }
+            }
             if values.count >= limit, values[id] == nil,
-               let oldest = values.min(by: { $0.value.lastUsed < $1.value.lastUsed })?.key {
+                let oldest = values.min(by: { $0.value.lastUsed < $1.value.lastUsed })?.key
+            {
                 values.removeValue(forKey: oldest)
             }
             values[id] = Entry(game: game, lastUsed: now)

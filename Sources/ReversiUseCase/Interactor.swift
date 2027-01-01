@@ -33,13 +33,25 @@ public struct Interactor {
     }
 
     /// Resets the current game.
-    public func reset() -> String { game.reset(); return outputEvents() }
+    public func reset() -> String {
+        game.reset()
+        return outputEvents()
+    }
     /// Redraws the current game.
-    public func redraw() -> String { game.redraw(); return outputEvents() }
+    public func redraw() -> String {
+        game.redraw()
+        return outputEvents()
+    }
     /// Plays a move at the supplied row and column.
-    public func play(y: Int, x: Int) -> String { game.play(y: y, x: x); return outputEvents() }
+    public func play(y: Int, x: Int) -> String {
+        game.play(y: y, x: x)
+        return outputEvents()
+    }
     /// Takes back the last move.
-    public func undo() -> String { game.undo(); return outputEvents() }
+    public func undo() -> String {
+        game.undo()
+        return outputEvents()
+    }
     /// Formats an unknown command.
     public func unknown() -> String { presenter.outputUnknown() }
 

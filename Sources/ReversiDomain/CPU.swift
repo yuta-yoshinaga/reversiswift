@@ -1,15 +1,20 @@
 /// Selects a legal move without changing the board.
 enum CPU {
-    static func choose(_ board: Board, level: Level, color: Color, budget: Int, picker: Picker) -> Point? {
+    static func choose(_ board: Board, level: Level, color: Color, budget: Int, picker: Picker)
+        -> Point?
+    {
         let moves = board.legalMoves(color)
         guard !moves.isEmpty else { return nil }
         let initial = picker.pick(moves.count)
         if level == .weak { return moves.indices.contains(initial) ? moves[initial] : nil }
         if level == .strong || level == .fairlyStrong {
-            let best = Search.bestMoves(board, color: color,
-                                        budget: Search.levelBudget(level, size: board.size, budget: budget))
+            let best = Search.bestMoves(
+                board, color: color,
+                budget: Search.levelBudget(level, size: board.size, budget: budget))
             let selected = picker.pick(best.count)
-            guard best.indices.contains(selected), moves.indices.contains(best[selected]) else { return nil }
+            guard best.indices.contains(selected), moves.indices.contains(best[selected]) else {
+                return nil
+            }
             return moves[best[selected]]
         }
         let opponentCount = board.stoneCount(color.opponent)

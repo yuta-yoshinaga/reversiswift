@@ -1,60 +1,52 @@
 import ReversiDomain
-@testable import ReversiWeb
 import Testing
+
+@testable import ReversiWeb
 
 private struct LockPicker: Picker {
     func pick(_ count: Int) -> Int { 0 }
 }
 
-private actor ArrivalGate {
-    private var count = 0
-    private var continuations: [CheckedContinuation<Void, Never>] = []
-
-    func arrive() async {
-        count += 1
-        if count == 3 {
-            for continuation in continuations { continuation.resume() }
-            continuations.removeAll()
-            return
-        }
-        await withCheckedContinuation { continuations.append($0) }
-    }
-}
-
-@Test func sharedGameRunsRequestsInArrivalOrder() async {
+@Test(.timeLimit(.minutes(1))) func sharedGameRunsRequestsInArrivalOrder() async {
     let lock = AsyncLock()
-    let gate = ArrivalGate()
     let log = ArrivalLog()
     await lock.lock()
-    let first = Task {
-        await gate.arrive()
+    let tasks = (1...5).map { number in
+        Task {
+            await lock.lock()
+            await log.append(number)
+            lock.unlock()
+        }
+    }
+    for index in tasks.indices {
+        while lock.waiting < index + 1 { await Task.yield() }
+    }
+    lock.unlock()
+    for task in tasks { await task.value }
+    #expect(await log.values == [1, 2, 3, 4, 5])
+}
+
+@Test(.timeLimit(.minutes(1))) func cancellingWaitingRequestStillPassesTheLock() async {
+    let lock = AsyncLock()
+    let log = ArrivalLog()
+    await lock.lock()
+    let cancelled = Task {
         await lock.lock()
         await log.append(1)
         lock.unlock()
     }
-    let second = Task {
-        await gate.arrive()
+    while lock.waiting < 1 { await Task.yield() }
+    let following = Task {
         await lock.lock()
         await log.append(2)
         lock.unlock()
     }
-    await gate.arrive()
-    lock.unlock()
-    await first.value
-    await second.value
-    #expect(await log.values == [1, 2])
-}
-
-@Test func cancellingWaitingRequestStillPassesTheLock() async {
-    let lock = AsyncLock()
-    await lock.lock()
-    let cancelled = Task { await lock.lock(); lock.unlock() }
-    let following = Task { await lock.lock(); lock.unlock() }
+    while lock.waiting < 2 { await Task.yield() }
     cancelled.cancel()
     lock.unlock()
     await cancelled.value
     await following.value
-    #expect(true)
+    #expect(await log.values == [1, 2])
 }
 
 private actor ArrivalLog {

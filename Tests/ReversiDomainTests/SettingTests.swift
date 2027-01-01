@@ -15,7 +15,11 @@ import Testing
 
 @Test func validatesBoardSizeAndColorUTF8ByteLength() throws {
     #expect(throws: GameError.self) { try Setting(size: 5).validate() }
-    #expect(throws: GameError.self) { try Setting(playerColor1: String(repeating: "x", count: 65)).validate() }
-    #expect(throws: GameError.self) { try Setting(playerColor1: String(repeating: "é", count: 33)).validate() }
+    #expect(throws: GameError.self) {
+        try Setting(playerColor1: String(repeating: "x", count: 65)).validate()
+    }
+    #expect(throws: GameError.self) {
+        try Setting(playerColor1: String(repeating: "é", count: 33)).validate()
+    }
     try Setting(playerColor1: String(repeating: "é", count: 32)).validate()
 }

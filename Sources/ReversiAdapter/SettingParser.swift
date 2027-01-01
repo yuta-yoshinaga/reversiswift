@@ -16,7 +16,8 @@ public enum SettingParser {
         if text == "null" { return Setting() }
         var reader = JSONReader(Array(text.utf8))
         guard let value = reader.read(), reader.finished,
-              case let .object(fields) = value else { return nil }
+            case .object(let fields) = value
+        else { return nil }
         var setting = Setting()
         for (key, value) in fields {
             switch key {
@@ -67,25 +68,28 @@ public enum SettingParser {
 }
 
 private func string(_ value: JSONValue) -> String? {
-    if case let .string(text) = value { return text }
+    if case .string(let text) = value { return text }
     return nil
 }
 
 private func integer(_ value: JSONValue) -> Int? {
-    guard case let .number(text) = value,
-          !text.contains("."), !text.contains("e"), !text.contains("E") else { return nil }
+    guard case .number(let text) = value,
+        !text.contains("."), !text.contains("e"), !text.contains("E")
+    else { return nil }
     return Int(text)
 }
 
 private func integer32(_ value: JSONValue) -> Int? {
     guard let result = integer(value), result >= Int(Int32.min),
-          result <= Int(Int32.max) else { return nil }
+        result <= Int(Int32.max)
+    else { return nil }
     return result
 }
 
 private func integer64(_ value: JSONValue) -> Int64? {
-    guard case let .number(text) = value,
-          !text.contains("."), !text.contains("e"), !text.contains("E") else { return nil }
+    guard case .number(let text) = value,
+        !text.contains("."), !text.contains("e"), !text.contains("E")
+    else { return nil }
     return Int64(text)
 }
 
@@ -108,7 +112,9 @@ private struct JSONReader {
         switch bytes[index] {
         case 123: return object(depth: depth)
         case 91: return array(depth: depth)
-        case 34: guard let text = readString() else { return nil }; return .string(text)
+        case 34:
+            guard let text = readString() else { return nil }
+            return .string(text)
         case 116: return literal("true", .bool(true))
         case 102: return literal("false", .bool(false))
         case 110: return literal("null", .null)
@@ -119,31 +125,39 @@ private struct JSONReader {
 
     private mutating func object(depth: Int) -> JSONValue? {
         guard depth < 128 else { return nil }
-        index += 1; skipSpace()
+        index += 1
+        skipSpace()
         var fields: [String: JSONValue] = [:]
         if take(125) { return .object(fields) }
         while true {
             guard index < bytes.count, bytes[index] == 34,
-                  let key = readString(), fields[key] == nil else { return nil }
-            skipSpace(); guard take(58) else { return nil }; skipSpace()
+                let key = readString(), fields[key] == nil
+            else { return nil }
+            skipSpace()
+            guard take(58) else { return nil }
+            skipSpace()
             guard let value = value(depth: depth + 1) else { return nil }
             fields[key] = value
             skipSpace()
             if take(125) { return .object(fields) }
-            guard take(44) else { return nil }; skipSpace()
+            guard take(44) else { return nil }
+            skipSpace()
         }
     }
 
     private mutating func array(depth: Int) -> JSONValue? {
         guard depth < 128 else { return nil }
-        index += 1; skipSpace()
+        index += 1
+        skipSpace()
         var values: [JSONValue] = []
         if take(93) { return .array(values) }
         while true {
             guard let value = value(depth: depth + 1) else { return nil }
-            values.append(value); skipSpace()
+            values.append(value)
+            skipSpace()
             if take(93) { return .array(values) }
-            guard take(44) else { return nil }; skipSpace()
+            guard take(44) else { return nil }
+            skipSpace()
         }
     }
 
@@ -175,18 +189,25 @@ private struct JSONReader {
         var raw: [UInt8] = []
         func flush(_ raw: inout [UInt8], into scalars: inout String.UnicodeScalarView) -> Bool {
             guard let text = String(validating: raw, as: UTF8.self) else { return false }
-            scalars.append(contentsOf: text.unicodeScalars); raw.removeAll(keepingCapacity: true); return true
+            scalars.append(contentsOf: text.unicodeScalars)
+            raw.removeAll(keepingCapacity: true)
+            return true
         }
         while index < bytes.count {
-            let byte = bytes[index]; index += 1
+            let byte = bytes[index]
+            index += 1
             if byte == 34 {
                 guard flush(&raw, into: &scalars) else { return nil }
                 return String(scalars)
             }
             if byte < 0x20 { return nil }
-            if byte != 92 { raw.append(byte); continue }
+            if byte != 92 {
+                raw.append(byte)
+                continue
+            }
             guard flush(&raw, into: &scalars), index < bytes.count else { return nil }
-            let escape = bytes[index]; index += 1
+            let escape = bytes[index]
+            index += 1
             switch escape {
             case 34: scalars.append("\"")
             case 92: scalars.append("\\")
@@ -200,11 +221,16 @@ private struct JSONReader {
                 guard let first = hexQuad() else { return nil }
                 var scalarValue = first
                 if (0xD800...0xDBFF).contains(first) {
-                    guard index + 1 < bytes.count, bytes[index] == 92, bytes[index + 1] == 117 else { return nil }
+                    guard index + 1 < bytes.count, bytes[index] == 92, bytes[index + 1] == 117
+                    else { return nil }
                     index += 2
-                    guard let second = hexQuad(), (0xDC00...0xDFFF).contains(second) else { return nil }
+                    guard let second = hexQuad(), (0xDC00...0xDFFF).contains(second) else {
+                        return nil
+                    }
                     scalarValue = 0x10000 + ((first - 0xD800) << 10) + second - 0xDC00
-                } else if (0xDC00...0xDFFF).contains(first) { return nil }
+                } else if (0xDC00...0xDFFF).contains(first) {
+                    return nil
+                }
                 guard let scalar = UnicodeScalar(scalarValue) else { return nil }
                 scalars.append(scalar)
             default: return nil
@@ -217,7 +243,8 @@ private struct JSONReader {
         guard index + 4 <= bytes.count else { return nil }
         var value: UInt32 = 0
         for _ in 0..<4 {
-            let byte = bytes[index]; index += 1
+            let byte = bytes[index]
+            index += 1
             let digit: UInt32
             switch byte {
             case 48...57: digit = UInt32(byte - 48)
@@ -232,16 +259,22 @@ private struct JSONReader {
 
     private mutating func literal(_ text: String, _ value: JSONValue) -> JSONValue? {
         let literal = Array(text.utf8)
-        guard index + literal.count <= bytes.count, Array(bytes[index..<(index + literal.count)]) == literal else { return nil }
-        index += literal.count; return value
+        guard index + literal.count <= bytes.count,
+            Array(bytes[index..<(index + literal.count)]) == literal
+        else { return nil }
+        index += literal.count
+        return value
     }
 
     private mutating func take(_ byte: UInt8) -> Bool {
         guard index < bytes.count, bytes[index] == byte else { return false }
-        index += 1; return true
+        index += 1
+        return true
     }
 
-    private mutating func skipSpace() { while index < bytes.count && [9, 10, 13, 32].contains(bytes[index]) { index += 1 } }
+    private mutating func skipSpace() {
+        while index < bytes.count && [9, 10, 13, 32].contains(bytes[index]) { index += 1 }
+    }
     private func skipSpace(_ start: Int) -> Int {
         var i = start
         while i < bytes.count && [9, 10, 13, 32].contains(bytes[i]) { i += 1 }

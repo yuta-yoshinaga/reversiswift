@@ -49,16 +49,20 @@ func makeRouter(
 private struct BoundaryMiddleware: RouterMiddleware {
     let assets: Assets
 
-    func handle(_ request: Request, context: BasicRequestContext,
-                next: (Request, BasicRequestContext) async throws -> Response) async throws -> Response {
+    func handle(
+        _ request: Request, context: BasicRequestContext,
+        next: (Request, BasicRequestContext) async throws -> Response
+    ) async throws -> Response {
         do {
             var response = try await next(request, context)
             secureHeaders(&response)
             return response
         } catch let error as HTTPError {
-            var response = error.status == .notFound
-                ? assets.response(method: request.method, path: request.uri.path,
-                                  ifNoneMatch: request.headers[values: .ifNoneMatch])
+            var response =
+                error.status == .notFound
+                ? assets.response(
+                    method: request.method, path: request.uri.path,
+                    ifNoneMatch: request.headers[values: .ifNoneMatch])
                 : Response(status: error.status)
             secureHeaders(&response)
             return response
@@ -109,8 +113,9 @@ private func frontController(_ request: Request, state: RouterState) async -> Re
     if locked { shared.turn.unlock() }
     guard let (reply, gameCookie) = result else { return Response(status: .internalServerError) }
     if reply.status == .conflict {
-        return Response(status: .conflict, headers: [.contentType: "application/json"],
-                        body: .init(byteBuffer: ByteBuffer(string: reply.body)))
+        return Response(
+            status: .conflict, headers: [.contentType: "application/json"],
+            body: .init(byteBuffer: ByteBuffer(string: reply.body)))
     }
     let id: String
     if let sessionID, existing != nil {
@@ -119,21 +124,24 @@ private func frontController(_ request: Request, state: RouterState) async -> Re
     } else {
         id = state.sessions.insert(shared, now: ContinuousClock.now)
     }
-    var response = Response(status: reply.status == .badRequest ? .badRequest : .ok,
-                            headers: [.contentType: "application/json"],
-                            body: .init(byteBuffer: ByteBuffer(string: reply.body)))
+    var response = Response(
+        status: reply.status == .badRequest ? .badRequest : .ok,
+        headers: [.contentType: "application/json"],
+        body: .init(byteBuffer: ByteBuffer(string: reply.body)))
     let gameValue = gameCookie ?? ""
     let gameAge = gameCookie == nil ? 0 : 2_592_000
     let securePart = secure ? "; Secure" : ""
-    response.headers.append(HTTPField(
-        name: .setCookie,
-        value: "cookie-name=\(id); Path=/; Max-Age=2592000; HttpOnly\(securePart); SameSite=Lax"
-    ))
-    response.headers.append(HTTPField(
-        name: .setCookie,
-        value: "reversi-game=\(gameValue); Path=/FrontController; Max-Age=\(gameAge); " +
-            "HttpOnly\(securePart); SameSite=Lax"
-    ))
+    response.headers.append(
+        HTTPField(
+            name: .setCookie,
+            value: "cookie-name=\(id); Path=/; Max-Age=2592000; HttpOnly\(securePart); SameSite=Lax"
+        ))
+    response.headers.append(
+        HTTPField(
+            name: .setCookie,
+            value: "reversi-game=\(gameValue); Path=/FrontController; Max-Age=\(gameAge); "
+                + "HttpOnly\(securePart); SameSite=Lax"
+        ))
     return response
 }
 
@@ -154,7 +162,9 @@ private func readBody(_ body: RequestBody, maximum: Int) async throws -> [UInt8]
         group.addTask {
             var bytes: [UInt8] = []
             for try await buffer in body {
-                guard buffer.readableBytes <= maximum - bytes.count else { throw BodyFailure.tooLarge }
+                guard buffer.readableBytes <= maximum - bytes.count else {
+                    throw BodyFailure.tooLarge
+                }
                 bytes.append(contentsOf: buffer.readableBytesView)
             }
             return bytes
@@ -184,11 +194,18 @@ private func decodeForm(_ bytes: [UInt8]) -> String {
     var output: [UInt8] = []
     var index = 0
     while index < bytes.count {
-        if bytes[index] == 43 { output.append(32); index += 1 }
-        else if bytes[index] == 37, index + 2 < bytes.count,
-                let high = hex(bytes[index + 1]), let low = hex(bytes[index + 2]) {
-            output.append(high * 16 + low); index += 3
-        } else { output.append(bytes[index]); index += 1 }
+        if bytes[index] == 43 {
+            output.append(32)
+            index += 1
+        } else if bytes[index] == 37, index + 2 < bytes.count,
+            let high = hex(bytes[index + 1]), let low = hex(bytes[index + 2])
+        {
+            output.append(high * 16 + low)
+            index += 3
+        } else {
+            output.append(bytes[index])
+            index += 1
+        }
     }
     return String(decoding: output, as: UTF8.self)
 }

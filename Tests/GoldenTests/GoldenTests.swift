@@ -116,10 +116,15 @@ private func move(_ y: Int, _ x: Int) -> String {
 private struct Game: Decodable, Sendable, CustomTestStringConvertible {
     struct Step: Decodable, Sendable {
         var form: String
-        var drop_session: Bool?
+        var dropSession: Bool?
         var status: Int
         var body: String
         var cookie: String
+
+        enum CodingKeys: String, CodingKey {
+            case form, status, body, cookie
+            case dropSession = "drop_session"
+        }
     }
 
     var name: String
@@ -152,7 +157,7 @@ private let games: [Game] = {
     fileprivate func repliesMatchReversigo(game: Game) async throws {
         try await withPlayer(seed: game.seed) { player in
             for (index, step) in game.steps.enumerated() {
-                if step.drop_session == true {
+                if step.dropSession == true {
                     player.cookies["cookie-name"] = nil
                 }
                 let reply = try await player.send(step.form)

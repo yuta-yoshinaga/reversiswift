@@ -1,5 +1,6 @@
-@testable import ReversiDomain
 import Testing
+
+@testable import ReversiDomain
 
 private func point(_ y: Int, _ x: Int) -> Point { Point(y: y, x: x) }
 
@@ -43,7 +44,10 @@ private func point(_ y: Int, _ x: Int) -> Point { Point(y: y, x: x) }
 
 @Test func allEdgeTiersMatchGoMap() throws {
     let board = try Board(size: 8)
-    let rows = ["01233210", "11....11", "2.2..2.2", "3......3", "3......3", "2.2..2.2", "11....11", "01233210"]
+    let rows = [
+        "01233210", "11....11", "2.2..2.2", "3......3", "3......3", "2.2..2.2", "11....11",
+        "01233210",
+    ]
     for (y, row) in rows.enumerated() {
         for (x, expected) in row.enumerated() {
             #expect(board.edgeTier(point(y, x)) == UInt8(String(expected)))

@@ -6,18 +6,21 @@ public struct Move: Sendable, Equatable {
     public let point: Point
 
     /// Creates a recorded move.
-    public init(color: Color, point: Point) { self.color = color; self.point = point }
+    public init(color: Color, point: Point) {
+        self.color = color
+        self.point = point
+    }
 }
 
 /// Mutable game state and the page events produced by its actions.
 public final class Game {
-    private var board: Board
+    var board: Board
     /// Current validated settings.
     public private(set) var setting: Setting
-    private var turn: Color = .black
+    var turn: Color = .black
     /// Recorded moves in play order.
     public private(set) var moves: [Move] = []
-    private var events: [Event] = []
+    var events: [Event] = []
     /// Whether the result has been announced.
     public private(set) var ended = false
     /// Whether a move was taken back.
@@ -36,8 +39,10 @@ public final class Game {
     }
 
     /// Rebuilds an unfinished game from settings and its move coordinates.
-    public static func replay(setting: Setting, points: [Point], undone: Bool,
-                              picker: any Picker) throws -> Game {
+    public static func replay(
+        setting: Setting, points: [Point], undone: Bool,
+        picker: any Picker
+    ) throws -> Game {
         try setting.validate()
         let game = Game(picker: picker)
         game.setting = setting
@@ -54,7 +59,10 @@ public final class Game {
     }
 
     /// Returns and clears pending page events.
-    public func takeEvents() -> [Event] { defer { events.removeAll() }; return events }
+    public func takeEvents() -> [Event] {
+        defer { events.removeAll() }
+        return events
+    }
 
     /// Starts a new game after validating its settings.
     public func start(_ setting: Setting) throws {
@@ -81,7 +89,8 @@ public final class Game {
     @discardableResult
     public func continueWith(_ setting: Setting) -> Bool {
         guard !ended, self.setting.mode == setting.mode, self.setting.level == setting.level,
-              self.setting.player == setting.player, self.setting.size == setting.size else { return false }
+            self.setting.player == setting.player, self.setting.size == setting.size
+        else { return false }
         self.setting = setting
         redraw()
         return true
@@ -98,9 +107,14 @@ public final class Game {
         if !ended {
             if y >= 0 && x >= 0 && y < board.size && x < board.size {
                 let point = Point(y: y, x: x)
-                if board.mark(turn, at: point) != .none { playLegal(point) }
-                else { showMessage("エラー", "そのマスには置けません。") }
-            } else { showMessage("エラー", "そのマスには置けません。") }
+                if board.mark(turn, at: point) != .none {
+                    playLegal(point)
+                } else {
+                    showMessage("エラー", "そのマスには置けません。")
+                }
+            } else {
+                showMessage("エラー", "そのマスには置けません。")
+            }
         }
         showMoves()
     }
@@ -109,7 +123,10 @@ public final class Game {
     public func undo() {
         if let keep = movesToKeep() {
             let points = moves.prefix(keep).map(\.point)
-            if let next = try? replayMoves(Array(points)) { turn = next; undone = true }
+            if let next = try? replayMoves(Array(points)) {
+                turn = next
+                undone = true
+            }
         }
         redraw()
     }
@@ -120,12 +137,14 @@ public final class Game {
         showMove(point)
         let other = turn.opponent
         var cpuMoves = false
-        if isOver() { end() }
-        else if !canMove(other) {
+        if isOver() {
+            end()
+        } else if !canMove(other) {
             showPass(other)
             if setting.assist == .on { drawAll(true) }
-        } else if setting.mode == .cpu { cpuMoves = true }
-        else {
+        } else if setting.mode == .cpu {
+            cpuMoves = true
+        } else {
             turn = other
             if setting.assist == .on { drawAll(true) }
             drawChanges()
@@ -137,12 +156,18 @@ public final class Game {
     private func playCPU(_ color: Color) {
         var number = 0
         while true {
-            guard let point = CPU.choose(board, level: setting.level, color: color,
-                                         budget: Search.cpuBudget(number), picker: picker) else { return }
+            guard
+                let point = CPU.choose(
+                    board, level: setting.level, color: color,
+                    budget: Search.cpuBudget(number), picker: picker)
+            else { return }
             place(color, point)
             showMove(point)
             if setting.assist == .on { drawAll(true) }
-            if isOver() { end(); return }
+            if isOver() {
+                end()
+                return
+            }
             if canMove(turn) { return }
             showPass(turn)
             number += 1
@@ -214,29 +239,46 @@ public final class Game {
         (0..<board.size).flatMap { y in (0..<board.size).map { Point(y: y, x: $0) } }
     }
     private func draw(_ point: Point) {
-        events.append(.drawSingle(point: point, stone: board.stone(at: point), mark: board.mark(turn, at: point),
-                                  count: board.captureCount(turn, at: point) ?? 0))
+        events.append(
+            .drawSingle(
+                point: point, stone: board.stone(at: point), mark: board.mark(turn, at: point),
+                count: board.captureCount(turn, at: point) ?? 0))
     }
     private func drawAll(_ marks: Bool) {
         for point in allPoints() {
-            if marks { draw(point) }
-            else { events.append(.drawSingle(point: point, stone: board.stone(at: point), mark: .none, count: 0)) }
+            if marks {
+                draw(point)
+            } else {
+                events.append(
+                    .drawSingle(point: point, stone: board.stone(at: point), mark: .none, count: 0))
+            }
         }
     }
     private func drawGame(_ assist: Assist) {
-        drawAll(true); drawAll(assist == .on); showLastMove(); showMoves(); showTurnAndScore()
+        drawAll(true)
+        drawAll(assist == .on)
+        showLastMove()
+        showMoves()
+        showTurnAndScore()
     }
-    private func showMove(_ point: Point) { draw(point); showLastMove(); drawChanges() }
+    private func showMove(_ point: Point) {
+        draw(point)
+        showLastMove()
+        drawChanges()
+    }
     private func drawChanges() {
         for point in allPoints() where board.stone(at: point) != board.oldStone(at: point) {
-            events.append(.wait(setting.playDrawInterval)); draw(point)
+            events.append(.wait(setting.playDrawInterval))
+            draw(point)
         }
         showTurnAndScore()
     }
     private func showTurnAndScore() {
-        let name = setting.mode == .cpu ? "あなたはプレイヤー\(turn.rawValue)です " : "プレイヤー\(turn.rawValue)の番です "
+        let name =
+            setting.mode == .cpu ? "あなたはプレイヤー\(turn.rawValue)です " : "プレイヤー\(turn.rawValue)の番です "
         events.append(.curColMsg(name))
-        events.append(.curStsMsg("プレイヤー1 = \(board.stoneCount(.black)) プレイヤー2 = \(board.stoneCount(.white))"))
+        events.append(
+            .curStsMsg("プレイヤー1 = \(board.stoneCount(.black)) プレイヤー2 = \(board.stoneCount(.white))"))
     }
     private func showLastMove() {
         events.append(.lastMove(ended && setting.endAnim ? nil : moves.last?.point))
@@ -251,22 +293,34 @@ public final class Game {
     }
     private func showPass(_ color: Color) {
         let text: String
-        if setting.mode == .cpu { text = color == turn ? "あなたはパスです。" : "CPUはパスです。" }
-        else { text = "プレイヤー\(color.rawValue)はパスです。" }
+        if setting.mode == .cpu {
+            text = color == turn ? "あなたはパスです。" : "CPUはパスです。"
+        } else {
+            text = "プレイヤー\(color.rawValue)はパスです。"
+        }
         showMessage("", text)
     }
-    private func showMessage(_ title: String, _ text: String) { events.append(.viewMsgDlg(title: title, text: text)) }
+    private func showMessage(_ title: String, _ text: String) {
+        events.append(.viewMsgDlg(title: title, text: text))
+    }
     private func showResult() {
         let black = board.stoneCount(.black)
         let white = board.stoneCount(.white)
         let winner: Color? = black == white ? nil : (black > white ? .black : .white)
         let text: String
         if let winner {
-            if setting.mode == .twoPlayers { text = "プレイヤー\(winner.rawValue)の勝ちです。" }
-            else { text = winner == turn ? "あなたの勝ちです。" : "あなたの負けです。" }
-        } else { text = "引き分けです。" }
+            if setting.mode == .twoPlayers {
+                text = "プレイヤー\(winner.rawValue)の勝ちです。"
+            } else {
+                text = winner == turn ? "あなたの勝ちです。" : "あなたの負けです。"
+            }
+        } else {
+            text = "引き分けです。"
+        }
         let record = setting.mode == .cpu && !undone
-        events.append(.gameResult(winner: winner, player: record ? turn : nil, level: record ? setting.level : nil))
+        events.append(
+            .gameResult(
+                winner: winner, player: record ? turn : nil, level: record ? setting.level : nil))
         let suffix = setting.mode == .cpu && undone ? "\n待ったを使ったので、戦績には数えません。" : ""
         showMessage("ゲーム終了", "プレイヤー1 = \(black) プレイヤー2 = \(white)\n\(text)\(suffix)")
     }

@@ -1,4 +1,5 @@
 import Testing
+
 @testable import ReversiDomain
 
 private struct FirstGamePicker: Picker {
@@ -10,9 +11,10 @@ private struct FirstGamePicker: Picker {
     try game.start(Setting(mode: .twoPlayers))
     game.play(y: Int.min, x: Int.max)
     #expect(game.moves.isEmpty)
-    let replay = try Game.replay(setting: Setting(mode: .twoPlayers),
-                                 points: [Point(y: 2, x: 4)], undone: false,
-                                 picker: FirstGamePicker())
+    let replay = try Game.replay(
+        setting: Setting(mode: .twoPlayers),
+        points: [Point(y: 2, x: 4)], undone: false,
+        picker: FirstGamePicker())
     #expect(replay.moves == [Move(color: .black, point: Point(y: 2, x: 4))])
 }
 
@@ -50,7 +52,11 @@ func finalLastMoveDependsOnEndAnimation(_ endAnim: Bool) throws {
         if !changed { break }
         _ = game.takeEvents()
     }
+    game.redraw()
     #expect(game.ended)
-    let events = game.takeEvents()
-    #expect(events.contains(.lastMove(endAnim ? nil : lastMove)))
+    let lastMoves = game.takeEvents().compactMap { event -> Point?? in
+        guard case .lastMove(let point) = event else { return nil }
+        return .some(point)
+    }
+    #expect(lastMoves == [endAnim ? nil : lastMove])
 }

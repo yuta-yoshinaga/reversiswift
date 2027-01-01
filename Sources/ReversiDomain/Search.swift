@@ -4,13 +4,13 @@ enum Search {
     private static let infinite = 1 << 30
     private static let stoneValue = 100_000
 
-    private struct Square {
+    struct Square {
         var at: Int
         var value: Int
         var corner: Int
     }
 
-    private final class Position {
+    final class Position {
         var cells: [UInt8]
         let width: Int
         var squares: [Square]
@@ -125,7 +125,10 @@ enum Search {
                     let score = -search(color.opponent, depth, -Search.infinite, -(value - 1))
                     undo(at, color, mark)
                     if exhausted && depth > 0 { return best }
-                    if score > value { value = score; equal.removeAll(keepingCapacity: true) }
+                    if score > value {
+                        value = score
+                        equal.removeAll(keepingCapacity: true)
+                    }
                     if score == value { equal.append(index) }
                 }
                 best = equal
@@ -179,7 +182,8 @@ enum Search {
                     value -= squareValue(square)
                 }
             }
-            return own == 0 && other == 0 ? stones(color) * Search.stoneValue : value + 6 * (own - other)
+            return own == 0 && other == 0
+                ? stones(color) * Search.stoneValue : value + 6 * (own - other)
         }
 
         func squareValue(_ square: Square) -> Int {
@@ -189,8 +193,11 @@ enum Search {
         func stones(_ color: Color) -> Int {
             var total = 0
             for square in squares {
-                if cells[square.at] == UInt8(color.rawValue) { total += 1 }
-                else if cells[square.at] != 0 { total -= 1 }
+                if cells[square.at] == UInt8(color.rawValue) {
+                    total += 1
+                } else if cells[square.at] != 0 {
+                    total -= 1
+                }
             }
             return total
         }

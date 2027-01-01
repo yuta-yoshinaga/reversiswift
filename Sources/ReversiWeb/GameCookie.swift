@@ -24,22 +24,25 @@ enum GameCookie {
             return value
         }
         guard let mode = Mode(rawValue: try number(1)),
-              let level = Level(rawValue: try number(2)),
-              let playerNumber = UInt8(exactly: try number(3)),
-              let player = Color(rawValue: Int(playerNumber)),
-              let assist = Assist(rawValue: try number(4)),
-              let speed = Speed(rawValue: try number(5)) else {
+            let level = Level(rawValue: try number(2)),
+            let playerNumber = UInt8(exactly: try number(3)),
+            let player = Color(rawValue: Int(playerNumber)),
+            let assist = Assist(rawValue: try number(4)),
+            let speed = Speed(rawValue: try number(5))
+        else {
             throw GameError(message: "invalid saved setting")
         }
         let animation = try flag(number(6))
         let size = try number(7)
         let undone = try flag(number(8))
-        let setting = Setting(mode: mode, level: level, player: player, assist: assist,
-                              speed: speed, endAnim: animation, size: size)
+        let setting = Setting(
+            mode: mode, level: level, player: player, assist: assist,
+            speed: speed, endAnim: animation, size: size)
         try setting.validate()
         let state = fields[9]
         guard state.utf8.count.isMultiple(of: 2),
-              state.utf8.allSatisfy({ (48...57).contains($0) || (97...122).contains($0) }) else {
+            state.utf8.allSatisfy({ (48...57).contains($0) || (97...122).contains($0) })
+        else {
             throw GameError(message: "invalid move list")
         }
         let bytes = Array(state.utf8)

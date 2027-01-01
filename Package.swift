@@ -21,29 +21,40 @@ let package = Package(
         .target(name: "ReversiDomain"),
         .target(name: "ReversiUseCase", dependencies: ["ReversiDomain"]),
         .target(name: "ReversiAdapter", dependencies: ["ReversiUseCase", "ReversiDomain"]),
-        .target(name: "ReversiWeb", dependencies: [
-            "ReversiAdapter", "ReversiDomain",
-            .product(name: "Hummingbird", package: "hummingbird"),
-            .product(name: "Crypto", package: "swift-crypto"),
-            .product(name: "HTTPTypes", package: "swift-http-types"),
-            .product(name: "NIOPosix", package: "swift-nio"),
-        ]),
-        .executableTarget(name: "Server", dependencies: [
-            "ReversiWeb", .product(name: "Hummingbird", package: "hummingbird"),
-        ]),
+        .target(
+            name: "ReversiWeb",
+            dependencies: [
+                "ReversiAdapter", "ReversiDomain",
+                .product(name: "Hummingbird", package: "hummingbird"),
+                .product(name: "Crypto", package: "swift-crypto"),
+                .product(name: "HTTPTypes", package: "swift-http-types"),
+                .product(name: "NIOPosix", package: "swift-nio"),
+            ]),
+        .executableTarget(
+            name: "Server",
+            dependencies: [
+                "ReversiWeb", .product(name: "Hummingbird", package: "hummingbird"),
+            ]),
         .testTarget(name: "ReversiDomainTests", dependencies: ["ReversiDomain"]),
-        .testTarget(name: "ReversiUseCaseTests", dependencies: ["ReversiUseCase", "ReversiDomain"]),
-        .testTarget(name: "ReversiAdapterTests", dependencies: ["ReversiAdapter", "ReversiUseCase", "ReversiDomain"]),
-        .testTarget(name: "ReversiWebTests", dependencies: [
-            "ReversiWeb", .product(name: "HummingbirdTesting", package: "hummingbird"),
-        ]),
-        .testTarget(name: "GoldenTests", dependencies: [
-            "ReversiWeb", "ReversiDomain",
-            .product(name: "Hummingbird", package: "hummingbird"),
-            .product(name: "HummingbirdTesting", package: "hummingbird"),
-            .product(name: "HTTPTypes", package: "swift-http-types"),
-            .product(name: "Crypto", package: "swift-crypto"),
-        ]),
+        .testTarget(
+            name: "ReversiUseCaseTests", dependencies: ["ReversiUseCase", "ReversiDomain"]),
+        .testTarget(
+            name: "ReversiAdapterTests",
+            dependencies: ["ReversiAdapter", "ReversiUseCase", "ReversiDomain"]),
+        .testTarget(
+            name: "ReversiWebTests",
+            dependencies: [
+                "ReversiWeb", .product(name: "HummingbirdTesting", package: "hummingbird"),
+            ]),
+        .testTarget(
+            name: "GoldenTests",
+            dependencies: [
+                "ReversiWeb", "ReversiDomain",
+                .product(name: "Hummingbird", package: "hummingbird"),
+                .product(name: "HummingbirdTesting", package: "hummingbird"),
+                .product(name: "HTTPTypes", package: "swift-http-types"),
+                .product(name: "Crypto", package: "swift-crypto"),
+            ]),
     ],
     swiftLanguageModes: [.v6]
 )

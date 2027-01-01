@@ -107,8 +107,10 @@ public struct Board: Sendable, Equatable {
             (point.y == 1 && point.x == 1, 1, 1), (point.y == 0 && point.x == n - 2, 0, -1),
             (point.y == 1 && point.x == n - 1, 1, 0), (point.y == 1 && point.x == n - 2, 1, -1),
             (point.y == n - 2 && point.x == 0, -1, 0), (point.y == n - 1 && point.x == 1, 0, 1),
-            (point.y == n - 2 && point.x == 1, -1, 1), (point.y == n - 2 && point.x == n - 1, -1, 0),
-            (point.y == n - 1 && point.x == n - 2, 0, -1), (point.y == n - 2 && point.x == n - 2, -1, -1),
+            (point.y == n - 2 && point.x == 1, -1, 1),
+            (point.y == n - 2 && point.x == n - 1, -1, 0),
+            (point.y == n - 1 && point.x == n - 2, 0, -1),
+            (point.y == n - 2 && point.x == n - 2, -1, -1),
         ]
         for (matches, dy, dx) in cases where matches {
             var y = point.y
@@ -140,12 +142,21 @@ public struct Board: Sendable, Equatable {
         if (y == 0 || y == n - 1) && (x == 0 || x == n - 1) { return 0 }
         if ((y == 0 || y == n - 1) && (x == 1 || x == n - 2))
             || ((x == 0 || x == n - 1) && (y == 1 || y == n - 2))
-            || ((y == 1 || y == n - 2) && (x == 1 || x == n - 2)) { return 1 }
+            || ((y == 1 || y == n - 2) && (x == 1 || x == n - 2))
+        {
+            return 1
+        }
         if ((y == 0 || y == n - 1) && (x == 2 || x == n - 3))
             || ((x == 0 || x == n - 1) && (y == 2 || y == n - 3))
-            || ((y == 2 || y == n - 3) && (x == 2 || x == n - 3)) { return 2 }
+            || ((y == 2 || y == n - 3) && (x == 2 || x == n - 3))
+        {
+            return 2
+        }
         if ((y == 0 || y == n - 1) && x >= 3 && x <= n - 4)
-            || ((x == 0 || x == n - 1) && y >= 3 && y <= n - 4) { return 3 }
+            || ((x == 0 || x == n - 1) && y >= 3 && y <= n - 4)
+        {
+            return 3
+        }
         return nil
     }
 
@@ -215,7 +226,9 @@ public struct Board: Sendable, Equatable {
             var x = point.x + dx
             var count = 0
             while inBounds(y, x) && cells[y * size + x] == color.opponent {
-                count += 1; y += dy; x += dx
+                count += 1
+                y += dy
+                x += dx
             }
             if count > 0 && inBounds(y, x) && cells[y * size + x] == color {
                 total += count
@@ -223,7 +236,8 @@ public struct Board: Sendable, Equatable {
                     var scanY = y
                     var scanX = x
                     for _ in 0..<count {
-                        scanY -= dy; scanX -= dx
+                        scanY -= dy
+                        scanX -= dx
                         captured?.append(scanY * size + scanX)
                     }
                 }
