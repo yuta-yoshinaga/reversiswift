@@ -3,19 +3,20 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 image=swift:6.4.4-noble
-if command -v swift >/dev/null; then
+# A runner may carry an older Swift, so any other version goes to the image.
+if swift --version 2>/dev/null | grep -q 'Swift version 6\.4'; then
   swift test --enable-code-coverage -c release -Xswiftc -enable-testing
-  codecov_path=$(swift test --show-codecov-path)
+  codecov_path=$(swift test -c release --show-codecov-path)
   test_root=$PWD
 else
-  command -v docker >/dev/null || { echo 'Swift and Docker are both required' >&2; exit 2; }
+  command -v docker >/dev/null || { echo 'Swift 6.4 or Docker is required' >&2; exit 2; }
   mkdir -p .cache
   docker_swift() {
     docker run --init --rm --user "$(id -u):$(id -g)" -e HOME=/src/.cache \
       -v "$PWD:/src" -w /src "$image" "$@"
   }
   docker_swift swift test --enable-code-coverage -c release -Xswiftc -enable-testing
-  codecov_path=$(docker_swift swift test --show-codecov-path)
+  codecov_path=$(docker_swift swift test -c release --show-codecov-path)
   codecov_path=${codecov_path/#\/src/$PWD}
   test_root=/src
 fi
