@@ -128,6 +128,9 @@ private func startGame(_ client: any TestClientProtocol, size: Int = 8) async th
         #expect(version.status == .ok)
         #expect(version.headers[.cacheControl] == "no-store")
         #expect(String(buffer: version.body ?? ByteBuffer()).hasSuffix("\n"))
+        let versionHead = try await request(client, "/version", method: .head)
+        #expect(versionHead.status == .ok)
+        #expect(versionHead.body.readableBytes == 0)
         for (path, expected) in [
             ("/js/func.js", "javascript"), ("/css/style.css", "text/css"), ("/", "text/html"),
         ] {

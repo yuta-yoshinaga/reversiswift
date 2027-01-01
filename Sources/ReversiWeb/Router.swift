@@ -37,7 +37,7 @@ func makeRouter(
         picker: picker,
         threadPool: threadPool
     )
-    let router = Router()
+    let router = Router(options: .autoGenerateHeadEndpoints)
     router.add(middleware: BoundaryMiddleware(assets: state.assets))
     router.get("/version") { _, _ in Version.response() }
     router.post("/FrontController") { request, _ in
