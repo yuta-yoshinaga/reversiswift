@@ -9,7 +9,7 @@ enum GameCookie {
             + "\(setting.size).\(game.undone ? 1 : 0).\(moves)"
     }
 
-    static func decode(_ value: String, picker: any Picker) throws -> Game {
+    static func decode(_ value: String, picker: any Picker) throws -> sending Game {
         guard value.utf8.count <= 864, value.utf8.allSatisfy({ $0 < 128 }) else {
             throw GameError(message: "saved game is too long or not ASCII")
         }

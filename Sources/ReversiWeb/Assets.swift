@@ -3,8 +3,8 @@ import Foundation
 import Hummingbird
 import NIOCore
 
-struct Assets {
-    private struct Asset {
+struct Assets: Sendable {
+    private struct Asset: Sendable {
         let body: ByteBuffer
         let etag: String
         let contentType: String

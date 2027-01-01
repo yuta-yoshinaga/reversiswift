@@ -1,84 +1,51 @@
 import ReversiDomain
+import Synchronization
 
-private actor GameRequestLock {
-    private var occupied = false
-    private var owner: UInt64?
-    private var nextID: UInt64 = 0
-    private var queue: [(UInt64, CheckedContinuation<Void, any Error>)] = []
-    private var cancelled: Set<UInt64> = []
-    private var issued: Set<UInt64> = []
-
-    func ticket() -> UInt64 {
-        let id = nextID
-        nextID &+= 1
-        issued.insert(id)
-        return id
+/// A FIFO asynchronous mutex that ignores waiter cancellation.
+final class AsyncLock: Sendable {
+    private struct State {
+        var locked = false
+        var waiters: [CheckedContinuation<Void, Never>] = []
     }
 
-    func acquire(_ id: UInt64) async throws {
-        if cancelled.remove(id) != nil {
-            issued.remove(id)
-            throw CancellationError()
-        }
-        if !occupied {
-            occupied = true
-            owner = id
-            return
-        }
-        try await withCheckedThrowingContinuation { continuation in
-            queue.append((id, continuation))
+    private let state = Mutex(State())
+
+    func lock() async {
+        await withCheckedContinuation { continuation in
+            let acquired = state.withLock { state -> Bool in
+                if !state.locked {
+                    state.locked = true
+                    return true
+                }
+                state.waiters.append(continuation)
+                return false
+            }
+            if acquired { continuation.resume() }
         }
     }
 
-    func cancel(_ id: UInt64) {
-        if owner == id { return }
-        guard let index = queue.firstIndex(where: { $0.0 == id }) else {
-            if issued.contains(id) { cancelled.insert(id) }
-            return
+    func unlock() {
+        let next = state.withLock { state -> CheckedContinuation<Void, Never>? in
+            guard !state.waiters.isEmpty else {
+                state.locked = false
+                return nil
+            }
+            return state.waiters.removeFirst()
         }
-        let item = queue.remove(at: index)
-        issued.remove(id)
-        item.1.resume(throwing: CancellationError())
-    }
-
-    func release(_ id: UInt64) {
-        issued.remove(id)
-        cancelled.remove(id)
-        guard owner == id else { return }
-        guard !queue.isEmpty else {
-            occupied = false
-            owner = nil
-            return
-        }
-        let next = queue.removeFirst()
-        owner = next.0
-        issued.remove(next.0)
-        next.1.resume()
+        next?.resume()
     }
 }
 
-final class SharedGame {
-    private let game: Game
-    private let lock = GameRequestLock()
+/// Holds one mutable game behind a request-level asynchronous turn lock.
+final class SharedGame: Sendable {
+    let turn = AsyncLock()
+    private let game: Mutex<Game>
 
-    init(_ game: Game) { self.game = game }
+    init(_ game: consuming sending Game) {
+        self.game = Mutex(game)
+    }
 
-    func withLock<T: Sendable>(_ operation: @Sendable (Game) async throws -> T) async throws -> T {
-        let id = await lock.ticket()
-        try await withTaskCancellationHandler {
-            try Task.checkCancellation()
-            try await lock.acquire(id)
-        } onCancel: {
-            Task { await self.lock.cancel(id) }
-        }
-        do {
-            try Task.checkCancellation()
-            let value = try await operation(game)
-            await lock.release(id)
-            return value
-        } catch {
-            await lock.release(id)
-            throw error
-        }
+    func withGame<T: Sendable>(_ body: (Game) -> T) -> T {
+        game.withLock(body)
     }
 }
