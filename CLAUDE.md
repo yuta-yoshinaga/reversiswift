@@ -31,6 +31,10 @@ The session store is in memory. After a restart, the game is restored from the b
 
 Run Swift tests with `swift test -c release -Xswiftc -enable-testing`. Run `scripts/shared-page.sh check` after page-related changes. CI also builds and smoke tests the Docker image and runs the shared page browser tests against this server.
 
+## Deployment
+
+`develop` is the default branch. Render deploys `master` using the root Dockerfile. The service is `reversiswift`, its health check is `/`, and its Build Filter is `Dockerfile, .dockerignore, Package.swift, Package.resolved, Sources/**, public/**`. When adding a file used by the image, add it to this list and to Render's Build Filter. `/version` returns the deployed commit.
+
 ## Core principles
 
 - Keep the Swift behavior aligned with the Go golden records.
