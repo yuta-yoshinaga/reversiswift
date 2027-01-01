@@ -20,3 +20,8 @@ import Testing
     #expect(assets.response(method: .post, path: "/").status == .notFound)
     #expect(assets.response(method: .get, path: "/missing").status == .notFound)
 }
+
+@Test func aMissingPageStopsTheStart() {
+    let missing = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    #expect(throws: CocoaError.self) { try Assets(root: missing) }
+}

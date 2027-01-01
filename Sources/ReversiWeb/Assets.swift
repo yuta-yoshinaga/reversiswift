@@ -34,6 +34,10 @@ struct Assets: Sendable {
                 body: ByteBuffer(data: data), etag: "\"\(digest)\"",
                 contentType: Self.contentType(for: url.pathExtension))
         }
+        // An enumerator of a missing directory is empty rather than an error.
+        guard loaded["/index.html"] != nil else {
+            throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: root.path])
+        }
         entries = loaded
     }
 
