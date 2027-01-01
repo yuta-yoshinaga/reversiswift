@@ -1,8 +1,14 @@
 # ReversiSwift
 
+[![CI](https://github.com/yuta-yoshinaga/reversiswift/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/yuta-yoshinaga/reversiswift/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/yuta-yoshinaga/reversiswift)](https://github.com/yuta-yoshinaga/reversiswift/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 ブラウザで遊べるリバーシです。ルールの判定と CPU の思考は、Swift で書いたサーバーが行います。
 
 **[遊んでみる](https://reversiswift.onrender.com/)**（しばらくアクセスがないとサーバーが止まるため、最初の表示に時間がかかることがあります。サーバーが止まっても、同じブラウザなら続きから遊べます）
+
+<img src="docs/images/board.png" alt="対局中の画面" width="480">
 
 ## できること
 
@@ -55,7 +61,9 @@ docker run --rm -p 8080:8080 reversiswift
 
 HTTP サーバーには Hummingbird 2 を使い、静的ファイルの SHA-256 計算には swift-crypto を使います。CPU の思考は、CPU の数と同じ数のスレッドを持つ `NIOThreadPool` で実行します。
 
-画面の `public/` は reversigo v1.9.4 の複製です。違いは `index.html` の起動行と `og:image` のホストの 2 か所です。`scripts/shared-page.sh check` で確かめられます。画面を直すときは reversigo 側を直してください。
+画面の `public/` は reversigo v2.0.0 の複製です。違いは `index.html` の起動行と `og:image` のホストの 2 か所です。`scripts/shared-page.sh check` で確かめられます。画面を直すときは reversigo 側を直してください。画面とサーバーのやり取りは[画面とサーバーの契約](https://github.com/yuta-yoshinaga/reversigo/blob/develop/docs/page-server-contract.md)を参照してください。
+
+コードの説明は [API ドキュメント](https://yuta-yoshinaga.github.io/reversiswift/) で読めます。`develop` にマージするたびに更新されます。
 
 ### Go 版との一致
 
@@ -71,7 +79,7 @@ Tests/Golden/generate.sh <reversigo の場所> v1.9.4
 - 古い形式 1 の Cookie は読み込みません
 - `/version` は環境変数 `RENDER_GIT_COMMIT` の値を返します
 - 同時に進める対局の処理を CPU の数までに抑えます
-- 接続の時間制限が一部異なります。要求のヘッダーがそろうまで待つ時間は、次の要求を待つ間も含めて 1 回 180 秒までです。本文の受信は 30 秒までです。停止時は処理中の要求を最長 5 秒待ちます。応答を受け取らない相手を切る時間制限はありません（Go 版は 60 秒です）
+- 接続の時間制限が一部異なります。要求のヘッダーがそろうまで待つ時間は、次の要求を待つ間も含めて 1 回 180 秒までです。本文の受信は 30 秒までです。停止時は処理中の要求を最長 5 秒待ちます。応答の送信は 60 秒進まなければ切ります（Go 版は応答全体で 60 秒）
 - `para` の検査が一部異なります。項目名の大文字と小文字を区別し、値が `null` の項目と、同じ名前が重なった項目は受け付けません。画面はこのような値を送りません
 - 操作は `application/x-www-form-urlencoded` の本文だけから読みます。URL の問い合わせ文字列と multipart の本文は読みません。本文の上限は 1 MiB です（Go 版は 10 MB です）
 - `/` が受け付けるのは GET と HEAD だけです
@@ -94,7 +102,9 @@ Tests/Golden/generate.sh <reversigo の場所> v1.9.4
 |---|---|
 | `./.claude/receipt-check.sh` | 整形と全試験（Swift が無ければ Docker で実行） |
 | `swift test -c release -Xswiftc -enable-testing` | テスト |
+| `scripts/api-docs.sh` | API ドキュメントを `_site/` に作成 |
 | `scripts/coverage.sh` | 行カバレッジ 80% 以上を確認 |
+| `scripts/hooks-test.sh` | 共有フックの試験 |
 | `scripts/shared-page.sh check` | 共通画面の複製を確認 |
 | `scripts/smoke-image.sh reversiswift` | Docker イメージを確認 |
 
