@@ -5,7 +5,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 image=swift:6.4.4-noble
 run_swift() {
-  if swift --version 2>/dev/null | grep -q 'Swift version 6\.4\.4'; then
+  # GitHub's runners have swift without docc in PATH.
+  if command -v docc >/dev/null && swift --version 2>/dev/null | grep -q 'Swift version 6\.4\.4'; then
     "$@"
   else
     command -v docker >/dev/null || { echo 'Swift 6.4.4 or Docker is required' >&2; exit 2; }
