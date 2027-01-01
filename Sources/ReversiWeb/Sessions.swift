@@ -2,7 +2,7 @@ import Foundation
 import ReversiDomain
 import Synchronization
 
-struct Sessions: Sendable {
+final class Sessions: Sendable {
     private struct Entry {
         let game: SharedGame
         var lastUsed: ContinuousClock.Instant

@@ -45,7 +45,7 @@ final class SharedGame: Sendable {
         self.game = Mutex(game)
     }
 
-    func withGame<T: Sendable>(_ body: (Game) -> T) -> T {
-        game.withLock(body)
+    func withGame<T: Sendable>(_ body: @Sendable (Game) -> T) -> T {
+        game.withLock { game in body(game) }
     }
 }

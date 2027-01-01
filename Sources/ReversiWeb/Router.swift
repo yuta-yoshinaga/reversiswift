@@ -1,9 +1,14 @@
 import Foundation
+import HTTPTypes
 import Hummingbird
 import NIOCore
 import NIOPosix
 import ReversiAdapter
 import ReversiDomain
+
+private let referrerPolicy = HTTPField.Name("Referrer-Policy")!
+private let secFetchSite = HTTPField.Name("Sec-Fetch-Site")!
+private let forwardedProto = HTTPField.Name("X-Forwarded-Proto")!
 
 private struct RouterState: Sendable {
     let assets: Assets
@@ -24,42 +29,44 @@ public func makeRouter(publicDirectory: String, picker: any Picker) throws -> Ro
         threadPool: threadPool
     )
     let router = Router()
-    router.add(middleware: BoundaryMiddleware())
+    router.add(middleware: BoundaryMiddleware(assets: state.assets))
     router.get("/version") { _, _ in Version.response() }
     router.post("/FrontController") { request, _ in
         await frontController(request, state: state)
-    }
-    router.get("/*") { request, _ in
-        state.assets.response(method: request.method, path: request.uri.path,
-                              ifNoneMatch: request.headers[.ifNoneMatch].map { [$0] } ?? [])
-    }
-    router.head("/*") { request, _ in
-        state.assets.response(method: .head, path: request.uri.path,
-                              ifNoneMatch: request.headers[.ifNoneMatch].map { [$0] } ?? [])
     }
     return router
 }
 
 private struct BoundaryMiddleware: RouterMiddleware {
+    let assets: Assets
+
     func handle(_ request: Request, context: BasicRequestContext,
                 next: (Request, BasicRequestContext) async throws -> Response) async throws -> Response {
         do {
             var response = try await next(request, context)
-            response.headers["X-Content-Type-Options"] = "nosniff"
-            response.headers["Referrer-Policy"] = "same-origin"
+            secureHeaders(&response)
             return response
         } catch let error as HTTPError {
-            var response = Response(status: error.status)
-            response.headers["X-Content-Type-Options"] = "nosniff"
-            response.headers["Referrer-Policy"] = "same-origin"
+            var response = error.status == .notFound
+                ? assets.response(method: request.method, path: request.uri.path,
+                                  ifNoneMatch: request.headers[values: .ifNoneMatch])
+                : Response(status: error.status)
+            secureHeaders(&response)
             return response
         }
+    }
+
+    private func secureHeaders(_ response: inout Response) {
+        response.headers.append(HTTPField(name: .xContentTypeOptions, value: "nosniff"))
+        response.headers.append(HTTPField(name: referrerPolicy, value: "same-origin"))
     }
 }
 
 private func frontController(_ request: Request, state: RouterState) async -> Response {
-    let secure = request.headers["x-forwarded-proto"] == "https"
-    guard sameSite(request.headers) else { return Response(status: .forbidden) }
+    let secure = request.headers[forwardedProto] == "https"
+    guard sameSite(request.headers, authority: request.head.authority) else {
+        return Response(status: .forbidden)
+    }
     let cookies = parseCookies(request.headers)
     let sessionID = cookies["cookie-name"]
     let savedGame = cookies["reversi-game"]
@@ -73,36 +80,61 @@ private func frontController(_ request: Request, state: RouterState) async -> Re
     }
     let form = parseForm(body)
     let existing = sessionID.flatMap { state.sessions.find($0, now: ContinuousClock.now) }
-    let restored = try? GameCookie.decode(savedGame ?? "", picker: state.picker)
-    let isLost = sessionID != nil && existing == nil && restored == nil
-    let shared = existing ?? SharedGame(restored ?? Game(picker: state.picker))
-    if existing != nil { await shared.turn.lock() }
-    let result: (Reply, String?, Bool)?
+    // The cookies outlive the stored game when the server restarts or removes it.
+    let restored = existing == nil ? restore(savedGame, picker: state.picker) : nil
+    let lost = sessionID != nil && existing == nil && restored == nil
+    let shared = existing ?? restored ?? SharedGame(Game(picker: state.picker))
+    let locked = existing != nil
+    if locked { await shared.turn.lock() }
+    let result: (Reply, String?)?
     do {
         result = try await state.threadPool.runIfActive {
             return shared.withGame { game in
-                let reply = ReversiAdapter.execute(form: form, game: game, lost: isLost)
-                return (reply, game.ended ? nil : GameCookie.encode(game), isLost)
+                let reply = ReversiAdapter.execute(form: form, game: game, lost: lost)
+                return (reply, game.ended ? nil : GameCookie.encode(game))
             }
         }
     } catch {
-        if existing != nil { shared.turn.unlock() }
-        return Response(status: .internalServerError)
+        result = nil
     }
-    if existing != nil { shared.turn.unlock() }
-    guard let (reply, gameCookie, _) = result else { return Response(status: .internalServerError) }
-    if reply.status == .conflict { return Response(status: .conflict, body: .init(byteBuffer: ByteBuffer(string: reply.body))) }
-    let id = sessionID ?? state.sessions.insert(shared, now: ContinuousClock.now)
-    if sessionID != nil { state.sessions.store(id, game: shared, now: ContinuousClock.now) }
+    if locked { shared.turn.unlock() }
+    guard let (reply, gameCookie) = result else { return Response(status: .internalServerError) }
+    if reply.status == .conflict {
+        return Response(status: .conflict, headers: [.contentType: "application/json"],
+                        body: .init(byteBuffer: ByteBuffer(string: reply.body)))
+    }
+    let id: String
+    if let sessionID, existing != nil {
+        id = sessionID
+        state.sessions.store(id, game: shared, now: ContinuousClock.now)
+    } else {
+        id = state.sessions.insert(shared, now: ContinuousClock.now)
+    }
     var response = Response(status: reply.status == .badRequest ? .badRequest : .ok,
                             headers: [.contentType: "application/json"],
                             body: .init(byteBuffer: ByteBuffer(string: reply.body)))
     let gameValue = gameCookie ?? ""
     let gameAge = gameCookie == nil ? 0 : 2_592_000
     let securePart = secure ? "; Secure" : ""
-    response.headers.add(name: "Set-Cookie", value: "cookie-name=\(id); Path=/; Max-Age=2592000; HttpOnly\(securePart); SameSite=Lax")
-    response.headers.add(name: "Set-Cookie", value: "reversi-game=\(gameValue); Path=/FrontController; Max-Age=\(gameAge); HttpOnly\(securePart); SameSite=Lax")
+    response.headers.append(HTTPField(
+        name: .setCookie,
+        value: "cookie-name=\(id); Path=/; Max-Age=2592000; HttpOnly\(securePart); SameSite=Lax"
+    ))
+    response.headers.append(HTTPField(
+        name: .setCookie,
+        value: "reversi-game=\(gameValue); Path=/FrontController; Max-Age=\(gameAge); " +
+            "HttpOnly\(securePart); SameSite=Lax"
+    ))
     return response
+}
+
+private func restore(_ value: String?, picker: any Picker) -> SharedGame? {
+    guard let value else { return nil }
+    do {
+        return SharedGame(try GameCookie.decode(value, picker: picker))
+    } catch {
+        return nil
+    }
 }
 
 private enum BodyTimeout: Error { case expired }
@@ -163,7 +195,7 @@ private func hex(_ byte: UInt8) -> UInt8? {
 
 private func parseCookies(_ headers: HTTPFields) -> [String: String] {
     var result: [String: String] = [:]
-    for line in headers[.cookie] {
+    for line in headers[values: .cookie] {
         for part in line.utf8.split(separator: 59) {
             let text = String(decoding: part, as: UTF8.self).trimmingCharacters(in: .whitespaces)
             guard let separator = text.firstIndex(of: "=") else { continue }
@@ -174,10 +206,10 @@ private func parseCookies(_ headers: HTTPFields) -> [String: String] {
     return result
 }
 
-private func sameSite(_ headers: HTTPFields) -> Bool {
-    if let site = headers["sec-fetch-site"] { return site == "same-origin" || site == "none" }
+private func sameSite(_ headers: HTTPFields, authority host: String?) -> Bool {
+    if let site = headers[secFetchSite] { return site == "same-origin" || site == "none" }
     guard let origin = headers[.origin] else { return true }
-    guard let host = headers[.host], let range = origin.range(of: "://") else { return false }
+    guard let host, let range = origin.range(of: "://") else { return false }
     let authority = origin[range.upperBound...].split(separator: "/", maxSplits: 1).first ?? ""
     return authority.caseInsensitiveCompare(host) == .orderedSame
 }
