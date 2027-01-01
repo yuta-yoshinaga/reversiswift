@@ -15,6 +15,7 @@ let package = Package(
         .package(url: "https://github.com/hummingbird-project/hummingbird.git", from: "2.30.0"),
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.4.0"),
         .package(url: "https://github.com/apple/swift-nio.git", from: "2.106.1"),
+        .package(url: "https://github.com/apple/swift-nio-extras.git", from: "1.35.6"),
         .package(url: "https://github.com/apple/swift-http-types.git", from: "1.0.0"),
     ],
     targets: [
@@ -29,6 +30,8 @@ let package = Package(
                 .product(name: "Crypto", package: "swift-crypto"),
                 .product(name: "HTTPTypes", package: "swift-http-types"),
                 .product(name: "NIOPosix", package: "swift-nio"),
+                .product(name: "NIOCore", package: "swift-nio"),
+                .product(name: "NIOHTTPTypes", package: "swift-nio-extras"),
             ]),
         .executableTarget(
             name: "Server",
@@ -45,6 +48,9 @@ let package = Package(
             name: "ReversiWebTests",
             dependencies: [
                 "ReversiWeb", .product(name: "HummingbirdTesting", package: "hummingbird"),
+                .product(name: "NIOEmbedded", package: "swift-nio"),
+                .product(name: "NIOHTTPTypes", package: "swift-nio-extras"),
+                .product(name: "HTTPTypes", package: "swift-http-types"),
             ]),
         .testTarget(
             name: "GoldenTests",
