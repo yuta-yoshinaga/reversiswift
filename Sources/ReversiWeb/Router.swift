@@ -18,13 +18,22 @@ private struct RouterState: Sendable {
 }
 
 /// Builds the application router with static files and game routes.
-public func makeRouter(publicDirectory: String, picker: any Picker) throws -> Router<BasicRequestContext> {
+public func makeRouter(
+    publicDirectory: String, picker: any Picker
+) throws -> Router<BasicRequestContext> {
+    try makeRouter(publicDirectory: publicDirectory, picker: picker, sessions: Sessions())
+}
+
+/// Builds the router around a session store, so that tests can hold a game.
+func makeRouter(
+    publicDirectory: String, picker: any Picker, sessions: Sessions
+) throws -> Router<BasicRequestContext> {
     let processorCount = max(1, ProcessInfo.processInfo.activeProcessorCount)
     let threadPool = NIOThreadPool(numberOfThreads: processorCount)
     threadPool.start()
     let state = RouterState(
         assets: try Assets(root: URL(fileURLWithPath: publicDirectory)),
-        sessions: Sessions(),
+        sessions: sessions,
         picker: picker,
         threadPool: threadPool
     )
@@ -206,7 +215,7 @@ private func parseCookies(_ headers: HTTPFields) -> [String: String] {
     return result
 }
 
-private func sameSite(_ headers: HTTPFields, authority host: String?) -> Bool {
+func sameSite(_ headers: HTTPFields, authority host: String?) -> Bool {
     if let site = headers[secFetchSite] { return site == "same-origin" || site == "none" }
     guard let origin = headers[.origin] else { return true }
     guard let host, let range = origin.range(of: "://") else { return false }
