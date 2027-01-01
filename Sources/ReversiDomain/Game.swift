@@ -22,9 +22,9 @@ public final class Game {
     public private(set) var moves: [Move] = []
     var events: [Event] = []
     /// Whether the result has been announced.
-    public private(set) var ended = false
+    public internal(set) var ended = false
     /// Whether a move was taken back.
-    public private(set) var undone = false
+    public internal(set) var undone = false
     private let picker: any Picker
 
     /// Creates a game with default settings and no pending events.
@@ -174,7 +174,7 @@ public final class Game {
         }
     }
 
-    private func end() {
+    func end() {
         ended = true
         if setting.endAnim { animateEnd() }
         events.append(.wait(0))
@@ -291,7 +291,7 @@ public final class Game {
         }
         events.append(.moves(moves: names.joined(separator: " "), canUndo: movesToKeep() != nil))
     }
-    private func showPass(_ color: Color) {
+    func showPass(_ color: Color) {
         let text: String
         if setting.mode == .cpu {
             text = color == turn ? "あなたはパスです。" : "CPUはパスです。"

@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, master]
+  pull_request:
+    branches: [develop, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+jobs:
+  swift:
+    name: Swift Tests
+    runs-on: ubuntu-latest
+    container: swift:6.4.4-noble
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: .claude/receipt-check.sh
+      - run: swift build -c release --static-swift-stdlib --product Server
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reversiswift-server
+          path: .build/release/Server
+          if-no-files-found: error
+
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/coverage.sh
+
+  docker-image:
+    name: Docker Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -t reversiswift .
+      - run: scripts/smoke-image.sh reversiswift
+
+  shared-page:
+    name: Shared Page
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/shared-page.sh check
+
+  browser-tests:
+    name: Browser Tests
+    needs: swift
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: reversigo/e2e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read shared page tag
+        id: page
+        run: echo "tag=$(cat scripts/shared-page.version)" >> "$GITHUB_OUTPUT"
+        working-directory: .
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: yuta-yoshinaga/reversigo
+          ref: ${{ steps.page.outputs.tag }}
+          path: reversigo
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: reversiswift-server
+          path: reversigo/e2e/.bin
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium webkit
+      - name: Prepare the Swift server
+        run: |
+          chmod +x .bin/Server
+          mv .bin/Server .bin/server
+          printf 'module.exports = () => {};\n' > global-setup.js
+      - run: npm test
