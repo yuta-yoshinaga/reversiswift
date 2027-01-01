@@ -11,15 +11,16 @@ private struct LockPicker: Picker {
     let lock = AsyncLock()
     let log = ArrivalLog()
     await lock.lock()
-    let tasks = (1...5).map { number in
-        Task {
-            await lock.lock()
-            await log.append(number)
-            lock.unlock()
-        }
-    }
-    for index in tasks.indices {
-        while lock.waiting < index + 1 { await Task.yield() }
+    var tasks: [Task<Void, Never>] = []
+    for number in 1...5 {
+        tasks.append(
+            Task {
+                await lock.lock()
+                await log.append(number)
+                lock.unlock()
+            })
+        // Tasks start in any order, so the next one waits until this one is in the queue.
+        while lock.waiting < number { await Task.yield() }
     }
     lock.unlock()
     for task in tasks { await task.value }
