@@ -33,7 +33,7 @@ The authoritative page and server contract is [reversigo's `docs/page-server-con
 
 ## Shared hooks
 
-The files in `.claude/hooks/shared-hooks.manifest` are exact copies from go_trumpcards, at the commit in `scripts/shared-hooks.conf`. CI fails when a copy differs. Change them in go_trumpcards, then run `scripts/shared-hooks.sh sync <SHA>` here with a commit of its `develop`. Run `scripts/hooks-test.sh` after changing `.claude/` or `.agents/`.
+The files in `.claude/hooks/shared-hooks.manifest` are exact copies from repo-standards, at the commit in `scripts/shared-hooks.conf`. CI fails when a copy differs. Change them in repo-standards, then run `scripts/shared-hooks.sh sync <SHA>` here with a commit of its `main`. Run `scripts/hooks-test.sh` after changing `.claude/` or `.agents/`.
 
 ## Skills, agents, and rules
 
