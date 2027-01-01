@@ -117,12 +117,12 @@ enum Search {
             var best: [Int] = []
             for depth in 0..<empty {
                 var equal: [Int] = []
-                var value = -Self.infinite
+                var value = -Search.infinite
                 for index in order {
                     let at = moves[index]
                     let mark = flipped.count
                     _ = play(at, color)
-                    let score = -search(color.opponent, depth, -Self.infinite, -(value - 1))
+                    let score = -search(color.opponent, depth, -Search.infinite, -(value - 1))
                     undo(at, color, mark)
                     if exhausted && depth > 0 { return best }
                     if score > value { value = score; equal.removeAll(keepingCapacity: true) }
@@ -144,7 +144,7 @@ enum Search {
             exhausted = exhausted || budget < 0
             if exhausted { return 0 }
             var alpha = alphaValue
-            var value = -Self.infinite
+            var value = -Search.infinite
             var moved = false
             for square in squares {
                 let at = square.at
@@ -159,7 +159,7 @@ enum Search {
             }
             if moved { return value }
             if canMove(color.opponent) { return -search(color.opponent, depth, -beta, -alpha) }
-            return stones(color) * Self.stoneValue
+            return stones(color) * Search.stoneValue
         }
 
         func estimate(_ color: Color) -> Int {
@@ -179,7 +179,7 @@ enum Search {
                     value -= squareValue(square)
                 }
             }
-            return own == 0 && other == 0 ? stones(color) * Self.stoneValue : value + 6 * (own - other)
+            return own == 0 && other == 0 ? stones(color) * Search.stoneValue : value + 6 * (own - other)
         }
 
         func squareValue(_ square: Square) -> Int {

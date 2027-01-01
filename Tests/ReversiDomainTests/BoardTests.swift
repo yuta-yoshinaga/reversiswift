@@ -46,7 +46,7 @@ private func point(_ y: Int, _ x: Int) -> Point { Point(y: y, x: x) }
     let rows = ["01233210", "11....11", "2.2..2.2", "3......3", "3......3", "2.2..2.2", "11....11", "01233210"]
     for (y, row) in rows.enumerated() {
         for (x, expected) in row.enumerated() {
-            #expect(board.edgeTier(point(y, x)) == expected.asciiValue.map { $0 - 48 })
+            #expect(board.edgeTier(point(y, x)) == UInt8(String(expected)))
         }
     }
     #expect(board.edgeTier(point(-1, 0)) == nil)

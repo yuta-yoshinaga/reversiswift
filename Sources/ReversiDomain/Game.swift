@@ -243,8 +243,9 @@ public final class Game {
     }
     private func showMoves() {
         let names = moves.map { move in
-            let scalar = UnicodeScalar(97 + move.point.x) ?? UnicodeScalar(97)
-            return "\(move.color.rawValue)\(Character(scalar))\(move.point.y + 1)"
+            // A board has at most 20 columns.
+            let column = Character(UnicodeScalar(UInt8(ascii: "a") + UInt8(move.point.x)))
+            return "\(move.color.rawValue)\(column)\(move.point.y + 1)"
         }
         events.append(.moves(moves: names.joined(separator: " "), canUndo: movesToKeep() != nil))
     }
