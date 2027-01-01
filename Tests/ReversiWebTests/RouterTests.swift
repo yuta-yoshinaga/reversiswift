@@ -123,11 +123,11 @@ private func startGame(_ client: any TestClientProtocol, size: Int = 8) async th
         let home = try await request(client, "/")
         #expect(home.status == .ok)
         #expect(home.headers[values: .setCookie].isEmpty)
-        #expect(String(buffer: home.body ?? ByteBuffer()).contains("func.js"))
+        #expect(String(buffer: home.body).contains("func.js"))
         let version = try await request(client, "/version")
         #expect(version.status == .ok)
         #expect(version.headers[.cacheControl] == "no-store")
-        #expect(String(buffer: version.body ?? ByteBuffer()).hasSuffix("\n"))
+        #expect(String(buffer: version.body).hasSuffix("\n"))
         let versionHead = try await request(client, "/version", method: .head)
         #expect(versionHead.status == .ok)
         #expect(versionHead.body.readableBytes == 0)
@@ -163,7 +163,7 @@ private func startGame(_ client: any TestClientProtocol, size: Int = 8) async th
             #expect(head.status == .ok)
             #expect(head.body.readableBytes == 0)
             #expect(
-                head.headers[.contentLength] == String((first.body ?? ByteBuffer()).readableBytes),
+                head.headers[.contentLength] == String(first.body.readableBytes),
                 "\(path)")
         }
     }
@@ -182,7 +182,7 @@ private func startGame(_ client: any TestClientProtocol, size: Int = 8) async th
         cookies["cookie-name"] = "unknown-session"
         let resumed = try await post(client, "func=redraw", cookies: cookies)
         #expect(resumed.status == .ok)
-        #expect(gameMoves(String(buffer: resumed.body ?? ByteBuffer())) == before)
+        #expect(gameMoves(String(buffer: resumed.body)) == before)
         #expect(cookieValues(resumed)["cookie-name"] != "unknown-session")
     }
 }
@@ -195,7 +195,7 @@ private func startGame(_ client: any TestClientProtocol, size: Int = 8) async th
             let response = try await post(client, "func=\(command)", cookies: cookies)
             #expect(response.status == .conflict, "\(command)")
             #expect(
-                String(buffer: response.body ?? ByteBuffer())
+                String(buffer: response.body)
                     == #"{"Auth":"","Callbacks":{"Funcs":[]}}"#)
             #expect(response.headers[values: .setCookie].isEmpty)
         }
@@ -230,7 +230,7 @@ private func startGame(_ client: any TestClientProtocol, size: Int = 8) async th
                 let response = try await post(
                     client, "func=reversiPlay&y=\(square / 16)&x=\(square % 16)", cookies: cookies)
                 #expect(response.status == .ok)
-                let body = String(buffer: response.body ?? ByteBuffer())
+                let body = String(buffer: response.body)
                 if !body.contains("そのマスには置けません。") {
                     cookies.merge(cookieValues(response)) { _, new in new }
                     if cookies["reversi-game"]?.split(separator: ".").last?.contains(where: {
@@ -246,13 +246,13 @@ private func startGame(_ client: any TestClientProtocol, size: Int = 8) async th
         }
         let cookie = try #require(alphabeticCookie)
         let expectedMovesResponse = try await post(client, "func=redraw", cookies: cookies)
-        let expectedMoves = gameMoves(String(buffer: expectedMovesResponse.body ?? ByteBuffer()))
+        let expectedMoves = gameMoves(String(buffer: expectedMovesResponse.body))
         #expect(expectedMoves.contains(where: { $0.isLetter }))
         cookies["cookie-name"] = "unknown-session"
         cookies["reversi-game"] = cookie
         let resumed = try await post(client, "func=redraw", cookies: cookies)
         #expect(resumed.status == .ok)
-        #expect(gameMoves(String(buffer: resumed.body ?? ByteBuffer())) == expectedMoves)
+        #expect(gameMoves(String(buffer: resumed.body)) == expectedMoves)
         let pieces = cookie.split(separator: ".")
         let upper =
             pieces.dropLast().joined(separator: ".") + "." + (pieces.last?.uppercased() ?? "")
@@ -269,7 +269,7 @@ private func startGame(_ client: any TestClientProtocol, size: Int = 8) async th
             try await post(client, "func=setSetting&para=%7B%22Mode%22%3A1%2C%22MasuCnt%22%3A8%7D"))
         _ = try await post(client, "func=reversiPlay&y=2&x=4", cookies: cookies)
         let before = try await post(client, "func=redraw", cookies: cookies)
-        let baseline = gameMoves(String(buffer: before.body ?? ByteBuffer()))
+        let baseline = gameMoves(String(buffer: before.body))
         #expect(!baseline.isEmpty)
         let bad = try await post(
             client, "func=setSetting&para=%7B%22Mode%22%3A1%2C%22MasuCnt%22%3A21%7D",
@@ -277,9 +277,9 @@ private func startGame(_ client: any TestClientProtocol, size: Int = 8) async th
         #expect(bad.status == .badRequest)
         let after = try await post(client, "func=redraw", cookies: cookies)
         #expect(
-            String(buffer: after.body ?? ByteBuffer())
-                == String(buffer: before.body ?? ByteBuffer()))
-        #expect(gameMoves(String(buffer: after.body ?? ByteBuffer())) == baseline)
+            String(buffer: after.body)
+                == String(buffer: before.body))
+        #expect(gameMoves(String(buffer: after.body)) == baseline)
     }
 }
 
@@ -294,7 +294,7 @@ private func startGame(_ client: any TestClientProtocol, size: Int = 8) async th
             for square in 0..<(6 * 6) {
                 let response = try await post(
                     client, "func=reversiPlay&y=\(square / 6)&x=\(square % 6)", cookies: cookies)
-                let body = String(buffer: response.body ?? ByteBuffer())
+                let body = String(buffer: response.body)
                 if body.contains("そのマスには置けません。") { continue }
                 progressed = true
                 cookies.merge(cookieValues(response)) { _, new in new }
@@ -309,7 +309,7 @@ private func startGame(_ client: any TestClientProtocol, size: Int = 8) async th
         #expect(ended, "the 6-square game did not end")
         let undo = try await post(client, "func=undo", cookies: cookies)
         #expect(undo.status == .ok)
-        #expect(gameMoves(String(buffer: undo.body ?? ByteBuffer())) == lastMoves)
+        #expect(gameMoves(String(buffer: undo.body)) == lastMoves)
     }
 }
 
@@ -355,7 +355,7 @@ private func startGame(_ client: any TestClientProtocol, size: Int = 8) async th
         var accepted = 0
         for response in responses {
             #expect(response.status == .ok)
-            if !String(buffer: response.body ?? ByteBuffer()).contains("そのマスには置けません。") {
+            if !String(buffer: response.body).contains("そのマスには置けません。") {
                 accepted += 1
             }
         }
@@ -363,7 +363,7 @@ private func startGame(_ client: any TestClientProtocol, size: Int = 8) async th
         let cookies = cookieValues(initial)
         let finalState = try await post(client, "func=redraw", cookies: cookies)
         #expect(
-            gameMoves(String(buffer: finalState.body ?? ByteBuffer())).split(
+            gameMoves(String(buffer: finalState.body)).split(
                 whereSeparator: \.isWhitespace
             ).count == accepted)
     }
@@ -382,7 +382,7 @@ private func startGame(_ client: any TestClientProtocol, size: Int = 8) async th
         cookies["other-cookie"] = "日本語"
         let resumed = try await post(client, "func=redraw", cookies: cookies)
         #expect(resumed.status == .ok)
-        #expect(gameMoves(String(buffer: resumed.body ?? ByteBuffer())) == before)
+        #expect(gameMoves(String(buffer: resumed.body)) == before)
         #expect(cookieValues(resumed)["cookie-name"] == session)
     }
 }

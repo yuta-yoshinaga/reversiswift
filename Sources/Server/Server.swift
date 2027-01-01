@@ -32,7 +32,11 @@ struct Server {
         configuration.serverName = nil
         let application = Application(
             router: router,
-            server: .http1(configuration: .init(idleTimeout: .seconds(180))),
+            server: .http1(
+                configuration: .init(
+                    additionalChannelHandlers: [WriteTimeoutHandler(timeout: .seconds(60))],
+                    idleTimeout: .seconds(180)
+                )),
             configuration: configuration
         )
         var serviceConfiguration = ServiceGroupConfiguration(
