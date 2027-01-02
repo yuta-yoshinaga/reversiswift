@@ -84,7 +84,7 @@ Tests/Golden/generate.sh <reversigo の場所> v1.9.4
 - 操作は `application/x-www-form-urlencoded` の本文だけから読みます。URL の問い合わせ文字列と multipart の本文は読みません。本文の上限は 1 MiB です（Go 版は 10 MB です）
 - `/` が受け付けるのは GET と HEAD だけです
 
-## ほかの言語の版
+## ほかの版
 
 同じリバーシを、ほかの言語でも作っています。
 
@@ -113,6 +113,10 @@ PC に入れて遊ぶアプリもあります。
 | `scripts/hooks-test.sh` | 共有フックの試験 |
 | `scripts/shared-page.sh check` | 共通画面の複製を確認 |
 | `scripts/smoke-image.sh reversiswift` | Docker イメージを確認 |
+
+ほかのコマンドと開発の決まりは [CLAUDE.md](CLAUDE.md) にあります。変更は `develop` 向けの Pull Request で送ってください。
+
+`master` にマージすると[本番環境](https://reversiswift.onrender.com/)に反映され、[Release](https://github.com/yuta-yoshinaga/reversiswift/releases) も作られます。
 
 ## ライセンス
 
