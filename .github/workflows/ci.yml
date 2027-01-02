@@ -96,4 +96,8 @@ jobs:
           chmod +x .bin/Server
           mv .bin/Server .bin/server
           printf 'module.exports = () => {};\n' > global-setup.js
+      # Test our own page: without these, the tests open the page of reversigo.
       - run: npm test
+        env:
+          PAGE_ROOT: ${{ github.workspace }}
+          PAGE_STORAGE: swift
